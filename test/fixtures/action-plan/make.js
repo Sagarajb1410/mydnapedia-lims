@@ -9,7 +9,7 @@ const kase = (patient, form, rows, tier) => ({ app: 'mdp-report-studio-case', ve
 
 // ---------- Fitness: a dummy footballer ----------
 const fitness = kase(
-  { name: 'Rohan Dummy', sampleId: 'MDP00020269911', gender: 'Male', age: 24, reportDate: '18-Nov-2026 11:20' },
+  { name: 'Rohan Dummy', sampleId: 'MDP00020269911', gender: 'Male', age: 24, reportDate: '18-Nov-2026 11:20', contact: '90000 00011' },
   {
     heightCm: '178', weightKg: '72', waist: '81', bp: '', hr: '58',
     sport: 'Football — central midfielder; right-footed, plays for a district club',
@@ -24,7 +24,8 @@ const fitness = kase(
     medications: 'Whey protein after training',
     investigations: '',
     areaNotes: 'Iron: feels drained after back-to-back match days\nMind: learns set pieces best from match video; gets nervous before big games but talks to the coach',
-    priorities: 'Iron and B12 check\nKnee and ankle strengthening\nHome BP baseline',
+    priorities: 'Iron & B12: CBC, ferritin and B12 this week; eggs and greens daily\nKnees & ankles: Physio-led strength work 3 times a week before the season\nBP: Home readings twice a week for a month, then show your doctor',
+    changes: 'Match-day food | Skips breakfast on match days | Banana, curd and poha 2-3 hours before kick-off',
     healthChecks: 'CBC + ferritin\nVitamin D',
     consults: ['physician', 'dietitian'],
   },
@@ -48,14 +49,14 @@ const fitness = kase(
     ...R('trait', 'Mental Fitness', [['Memory', 0, 'Likely to have good memory'], ['Learning Capacity', 1, 'Likely to be slightly less effective at feedback-based learning'], ['Resilience', 1, 'Increased vulnerability to stress'], ['Caffeine Addiction', 0], ['Nicotine Addiction', 1, 'Likely to be addicted to nicotine'], ['Alcohol Addiction', 0], ['Circadian rhythm', 1, 'Slight tendency toward a delayed circadian rhythm']]),
     ...R('trait', 'Health Monitor', [['Bone Mineral Density', 1, 'Likely to have low Bone Mineral Density'], ['Low Density Cholesterol Levels (LDL)', 0], ['High Density Cholesterol Levels (HDL)', 0], ['Blood Pressure', 2, 'Very likely to have hypertension']]),
     ...R('trait', 'Allergies and Sensitivities', [['Peanut Allergy', 0], ['Lactose Intolerance', 2, 'Very likely to be intolerant to lactose-containing foods like dairy products']]),
-    ...R('disease', 'Cardiac Health', [['Coronary Heart Disease', 0], ['Hypertrophic Cardiomyopathy', 0], ['Sudden Cardiac Arrest', 0], ['Atrial Fibrillation', 0], ['Long QT Interval', 0], ['Stroke', 1, 'Increased risk for Stroke (1.22x population risk)'], ['Type 2 Diabetes', 1, 'Slightly increased risk for insulin resistance / Type 2 Diabetes (1.12x population risk)']]),
+    ...R('disease', 'Cardiac Health', [['Coronary Heart Disease', 0], ['Hypertrophic Cardiomyopathy', 0], ['Sudden Cardiac Arrest', 0], ['Atrial Fibrillation', 0], ['Long QT Interval', 0], ['Stroke', 1, 'Increased risk for Stroke (1.22x population risk; population 3 in 100)'], ['Type 2 Diabetes', 1, 'Slightly increased risk for insulin resistance / Type 2 Diabetes (1.12x population risk; population 8 in 100)']]),
   ],
   'Fitness',
 );
 
 // ---------- 360 Premium: a dummy office worker ----------
 const p360 = kase(
-  { name: 'Meera Dummy', sampleId: 'MDP00020269903', gender: 'Female', age: 41, reportDate: '05-Nov-2026 16:05' },
+  { name: 'Meera Dummy', sampleId: 'MDP00020269903', gender: 'Female', age: 41, reportDate: '05-Nov-2026 16:05', contact: '90000 00003' },
   {
     heightCm: '160', weightKg: '68', waist: '86', bp: '134/86', hr: '78',
     sport: 'Software team lead; desk-based, long screen hours',
@@ -70,7 +71,7 @@ const p360 = kase(
     medications: 'Pantoprazole when needed',
     investigations: '',
     areaNotes: 'Sleep: works late on calls with the US team, often in bed after 1 am',
-    priorities: 'Sugar and lipid check\nWeight and waist\nSleep routine',
+    priorities: 'Sugar & lipids: HbA1c and fasting lipid profile this month\nWeight: Lose 4 kg in 6 months; waist under 80 cm\nSleep: In bed by 11:30 pm on 5 nights a week',
     healthChecks: 'HbA1c and lipid profile\nThyroid',
     consults: ['physician', 'dietitian'],
   },
@@ -85,8 +86,8 @@ const p360 = kase(
     ...R('trait', 'Micro Nutrients', [['Zinc levels', 0], ['Magnesium', 0], ['Iron', 2, 'Very likely needs a higher intake of Iron'], ['Iron Overload', 0]]),
     ...R('trait', 'Sports', [['Motivation to Exercise', 1, 'Slightly lower motivation to exercise'], ['VO2 Max', 0], ['Muscle Performance', 0], ['Bone Mineral Density', 0]]),
     ...R('disease', 'Cardiovascular Diseases', [['Atrial Fibrillation', 0], ['Coronary Heart Disease', 1], ['Stroke', 0], ['Long QT', 0], ['Hypertrophic Cardiomyopathy', 0], ['Venous Thromboembolism', 0], ['Sudden Cardiac Arrest', 0]]),
-    ...R('disease', 'Endocrine', [['Type 1 Diabetes', 0], ['Type 2 Diabetes', 2, 'Increased risk for Type 2 Diabetes (1.64x population risk)'], ['Hypothyroidism', 1]]),
-    ...R('disease', 'Cancer', [['Colorectal cancer', 0], ['Lung Cancer', 0], ['Breast Cancer', 1, 'Slightly increased risk for breast cancer (1.18x population risk)'], ['Melanoma', 0], ['Thyroid Cancer', 0], ['Pancreatic Cancer', 0]]),
+    ...R('disease', 'Endocrine', [['Type 1 Diabetes', 0], ['Type 2 Diabetes', 2, 'Increased risk for Type 2 Diabetes (1.64x population risk; population 8 in 100)'], ['Hypothyroidism', 1]]),
+    ...R('disease', 'Cancer', [['Colorectal cancer', 0], ['Lung Cancer', 0], ['Breast Cancer', 1, 'Slightly increased risk for breast cancer (1.18x population risk; population 1 in 28 women)'], ['Melanoma', 0], ['Thyroid Cancer', 0], ['Pancreatic Cancer', 0]]),
     ...R('disease', 'Liver, Gastro and Renal', [['Celiac Disease', 0], ['Chronic Kidney Disease', 0], ["Crohn's Disease", 0], ['Gallstones', 1, 'Slightly increased risk for gallstones']]),
     ...R('disease', 'Neuro and Psychiatry', [["Parkinson's", 0], ["Alzheimer's", 0], ['Migraine', 1, 'Slightly increased risk for migraine'], ['Restless Legs Syndrome', 0]]),
     ...R('disease', 'Inflammatory', [['Rheumatoid Arthritis', 0], ['Asthma', 0], ['Systemic Lupus Erythematosus', 0]]),

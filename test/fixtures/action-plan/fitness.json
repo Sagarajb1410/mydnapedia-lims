@@ -6,7 +6,8 @@
   "sampleId": "MDP00020269911",
   "gender": "Male",
   "age": 24,
-  "reportDate": "18-Nov-2026 11:20"
+  "reportDate": "18-Nov-2026 11:20",
+  "contact": "90000 00011"
  },
  "clinical": {
   "rows": [
@@ -309,14 +310,14 @@
     "group": "Cardiac Health",
     "name": "Stroke",
     "level": 1,
-    "result": "Increased risk for Stroke (1.22x population risk)"
+    "result": "Increased risk for Stroke (1.22x population risk; population 3 in 100)"
    },
    {
     "section": "disease",
     "group": "Cardiac Health",
     "name": "Type 2 Diabetes",
     "level": 1,
-    "result": "Slightly increased risk for insulin resistance / Type 2 Diabetes (1.12x population risk)"
+    "result": "Slightly increased risk for insulin resistance / Type 2 Diabetes (1.12x population risk; population 8 in 100)"
    }
   ],
   "details": {}
@@ -360,7 +361,8 @@
   "medications": "Whey protein after training",
   "investigations": "",
   "areaNotes": "Iron: feels drained after back-to-back match days\nMind: learns set pieces best from match video; gets nervous before big games but talks to the coach",
-  "priorities": "Iron and B12 check\nKnee and ankle strengthening\nHome BP baseline",
+  "priorities": "Iron & B12: CBC, ferritin and B12 this week; eggs and greens daily\nKnees & ankles: Physio-led strength work 3 times a week before the season\nBP: Home readings twice a week for a month, then show your doctor",
+  "changes": "Match-day food | Skips breakfast on match days | Banana, curd and poha 2-3 hours before kick-off",
   "healthChecks": "CBC + ferritin\nVitamin D",
   "consults": [
    "physician",

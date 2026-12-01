@@ -6,7 +6,8 @@
   "sampleId": "MDP00020269903",
   "gender": "Female",
   "age": 41,
-  "reportDate": "05-Nov-2026 16:05"
+  "reportDate": "05-Nov-2026 16:05",
+  "contact": "90000 00003"
  },
  "clinical": {
   "rows": [
@@ -344,7 +345,7 @@
     "group": "Endocrine",
     "name": "Type 2 Diabetes",
     "level": 2,
-    "result": "Increased risk for Type 2 Diabetes (1.64x population risk)"
+    "result": "Increased risk for Type 2 Diabetes (1.64x population risk; population 8 in 100)"
    },
    {
     "section": "disease",
@@ -372,7 +373,7 @@
     "group": "Cancer",
     "name": "Breast Cancer",
     "level": 1,
-    "result": "Slightly increased risk for breast cancer (1.18x population risk)"
+    "result": "Slightly increased risk for breast cancer (1.18x population risk; population 1 in 28 women)"
    },
    {
     "section": "disease",
@@ -604,7 +605,7 @@
   "medications": "Pantoprazole when needed",
   "investigations": "",
   "areaNotes": "Sleep: works late on calls with the US team, often in bed after 1 am",
-  "priorities": "Sugar and lipid check\nWeight and waist\nSleep routine",
+  "priorities": "Sugar & lipids: HbA1c and fasting lipid profile this month\nWeight: Lose 4 kg in 6 months; waist under 80 cm\nSleep: In bed by 11:30 pm on 5 nights a week",
   "healthChecks": "HbA1c and lipid profile\nThyroid",
   "consults": [
    "physician",
