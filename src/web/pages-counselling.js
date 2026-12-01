@@ -3,6 +3,7 @@ const { html, raw, field, select, statusPill } = require('./views');
 const counselling = require('../counselling');
 const { head: centreHead } = require('./pages-studio');
 const form = require('../counselling-form');
+const actionPlan = require('../action-plan');
 const reports = require('../reports');
 const samples = require('../samples');
 const { fmtDateTime, fmtDate, UserError, istDate } = require('../util');
@@ -66,8 +67,9 @@ ${mayAct && s.status === 'COUNSELLING_SCHEDULED' ? html`<form method="post" acti
 <b>After the session</b><div style="margin-top:6px">${field('Note', 'note', '', { opt: true })}</div>
 <div class="actions"><button name="outcome" value="done">Session held</button><button class="light" name="outcome" value="no_show">Client did not attend</button></div></form>` : ''}
 ${mayAct && PLAN_OPEN.includes(s.status) && !counselling.FORM_OPEN.includes(s.status) ? html`<div class="actions noprint">${h.studioButton('Open action plan', s.sample_id, 'plan', '')}</div>` : ''}
-${mayAct && counselling.FORM_OPEN.includes(s.status) ? html`<div class="actions noprint"><a class="btn ${f && f.status === 'complete' ? 'light' : ''}" href="/samples/${s.sample_id}/counselling/form">${f ? 'Open the counselling form' : 'Fill the counselling form'}</a>${h.studioButton('Make the action plan', s.sample_id, 'plan', f && f.status === 'complete' ? '' : 'light')}</div>
-<p class="muted" style="margin:6px 0 0">Fill the form here during or after the session, then make the action plan: its window opens with the white-labelled report and this form already loaded. You can also <a href="/studio?sample=${s.sample_id}&step=form" target="_blank" rel="noopener">fill the form in Report Centre</a>.</p>` : ''}
+${mayAct && counselling.FORM_OPEN.includes(s.status) ? html`<div class="actions noprint"><a class="btn ${f && f.status === 'complete' ? 'light' : ''}" href="/samples/${s.sample_id}/counselling/form">${f ? 'Open the counselling form' : 'Fill the counselling form'}</a><a class="btn light" href="/samples/${s.sample_id}/counselling/blank-form" target="_blank" rel="noopener">Print a blank form</a>${f ? html`<a class="btn light" href="/samples/${s.sample_id}/plan/preview" target="_blank" rel="noopener">Preview the action plan</a>` : ''}${h.studioButton('Action plan window', s.sample_id, 'plan', 'light')}</div>
+${['COUNSELLING_DONE', 'ACTION_PLAN_DRAFTED'].includes(s.status) && f && f.status === 'complete' ? html`<form method="post" action="/samples/${s.sample_id}/plan/make" class="noprint" style="margin-top:8px"><button>Make the action plan</button> <span class="muted">Builds it in the team's layout (Baseline Health Check &amp; Personalised Plan) for ${t ? t.name : 'this test'}, checks it and sends it for approval.</span></form>` : ''}
+<p class="muted" style="margin:6px 0 0">Fill the form here during or after the session. The action plan reads the results from the converted report and the answers from this form; Preview shows it before you make it. The older action plan window in Report Centre is still there if needed. You can also <a href="/studio?sample=${s.sample_id}&step=form" target="_blank" rel="noopener">fill the form in Report Centre</a>.</p>` : ''}
 ${plans.length ? html`<h3 style="margin:16px 0 6px;font-size:15px">Action plan</h3><div class="table-wrap"><table><tr><th>File</th><th>Uploaded</th><th>Status</th></tr>
 ${plans.map((r) => html`<tr><td><a href="/plans/${r.id}/file">Action plan v${r.version}</a> <span class="muted">(${r.file_type === 'docx' ? 'Word' : 'PDF'})</span></td><td>${fmtDateTime(r.uploaded_at)}<br><span class="muted">${r.uploaded_by_name || ''}</span></td>
 <td><span class="pill ${PLAN_TONE[r.status] || ''}">${PLAN_STATUS[r.status]}</span>${r.review_note ? html`<br><span class="muted">${r.reviewed_by_name}: ${r.review_note}</span>` : ''}</td></tr>`)}</table></div>
@@ -239,7 +241,7 @@ ${sec === 'A1' ? html`<p class="muted" style="margin-top:-4px">BMI: <b>${bmi == 
     const complete = ctx.body.do === 'complete';
     counselling.saveForm(db, ctx.user, ctx.params.id, ctx.body, { complete });
     h.redirect(ctx, complete ? `/samples/${ctx.params.id}` : `/samples/${ctx.params.id}/counselling/form`,
-      { type: 'ok', text: complete ? 'Counselling form complete. Prepare the action plan in Report Centre.' : 'Draft saved.' });
+      { type: 'ok', text: complete ? 'Counselling form complete. Make the action plan from the Counselling card.' : 'Draft saved.' });
   });
 
   router.get('/samples/:id/counselling/case-file', (ctx) => {
@@ -250,7 +252,45 @@ ${sec === 'A1' ? html`<p class="muted" style="margin-top:-4px">BMI: <b>${bmi == 
     h.raw(ctx, 'application/json; charset=utf-8', JSON.stringify(c, null, 2), { 'Content-Disposition': `attachment; filename="${s.sample_id}_case.json"` });
   });
 
+  // A blank form for this test to print and fill during the session, with
+  // the client's details already on it.
+  router.get('/samples/:id/counselling/blank-form', (ctx) => {
+    allowed(ctx);
+    const { s, p, t } = loadSample(ctx);
+    const age = p.dob ? Math.floor((Date.now() - Date.parse(p.dob)) / 31557600000) : '';
+    const pdf = require('../counselling-form-print').render(t.name, { name: p.full_name, sampleId: s.sample_id, age, gender: p.gender, contact: p.mobile });
+    h.raw(ctx, 'application/pdf', pdf, { 'Content-Disposition': `inline; filename="${s.sample_id}_Counselling_Form.pdf"` });
+  });
+
   // ---------- Action plan ----------
+  // The action plan in the team's layout, made by the LIMS from the converted
+  // report's results and this counselling form. Preview downloads it; Make
+  // stores it as the next version, checked like an uploaded plan.
+  const templatePlan = (ctx) => {
+    const { s, t } = loadSample(ctx);
+    if (!counselling.canActOn(ctx.user, s)) throw new UserError('This client is booked with another counsellor.');
+    const json = require('../studio').caseFor(db, storage, ctx.user, s);
+    let kase = null;
+    try { kase = json && JSON.parse(json); } catch { kase = null; }
+    if (!kase || !kase.clinical || !Array.isArray(kase.clinical.rows) || !kase.clinical.rows.length) {
+      throw new UserError('The LIMS has no results for this client yet. Convert the partner report in Report Centre first; the action plan reads the results from it.');
+    }
+    return { s, ...actionPlan.make(kase, { test: t.name }) };
+  };
+  router.get('/samples/:id/plan/preview', (ctx) => {
+    allowed(ctx);
+    const r = templatePlan(ctx);
+    h.raw(ctx, 'application/pdf', r.pdf, { 'Content-Disposition': `inline; filename="${r.name}"` });
+  });
+  router.post('/samples/:id/plan/make', (ctx) => {
+    allowed(ctx);
+    const r = templatePlan(ctx);
+    const up = counselling.uploadPlan(db, storage, ctx.user, ctx.params.id, { filename: r.name, type: 'application/pdf', data: r.pdf });
+    h.redirect(ctx, `/samples/${ctx.params.id}`, up.check.ok
+      ? { type: 'ok', text: `Action plan v${up.version} made and checked. It is waiting for the admin to approve it.` }
+      : { type: 'error', text: 'The action plan was made but blocked by the check. See what was found below.' });
+  });
+
   router.post('/samples/:id/plan', (ctx) => {
     allowed(ctx);
     loadSample(ctx);

@@ -1,0 +1,374 @@
+{
+ "app": "mdp-report-studio-case",
+ "version": 1,
+ "patient": {
+  "name": "Rohan Dummy",
+  "sampleId": "MDP00020269911",
+  "gender": "Male",
+  "age": 24,
+  "reportDate": "18-Nov-2026 11:20"
+ },
+ "clinical": {
+  "rows": [
+   {
+    "section": "trait",
+    "group": "Sports, Exercise and Recovery",
+    "name": "Muscle Performance",
+    "level": 0,
+    "result": "Greater proportion of slow-twitch muscle fibers. Enhanced performance in endurance-based sports."
+   },
+   {
+    "section": "trait",
+    "group": "Sports, Exercise and Recovery",
+    "name": "VO2 Max",
+    "level": 0,
+    "result": "You may have a normal VO2 max potential."
+   },
+   {
+    "section": "trait",
+    "group": "Sports, Exercise and Recovery",
+    "name": "Muscle Fatigue",
+    "level": 2,
+    "result": "Susceptible to early muscle fatigue"
+   },
+   {
+    "section": "trait",
+    "group": "Sports, Exercise and Recovery",
+    "name": "Exercise time",
+    "level": 1,
+    "result": "You maybe slightly susceptible to higher muscle fatigue, morning exercise may reduce strain."
+   },
+   {
+    "section": "trait",
+    "group": "Sports, Exercise and Recovery",
+    "name": "Motivation to Exercise",
+    "level": 0,
+    "result": "Normal motivation to exercise"
+   },
+   {
+    "section": "trait",
+    "group": "Sports, Exercise and Recovery",
+    "name": "Sleep Duration",
+    "level": 0,
+    "result": "Likely to have normal sleep duration"
+   },
+   {
+    "section": "trait",
+    "group": "Sports, Exercise and Recovery",
+    "name": "Sleep Depth",
+    "level": 1,
+    "result": "Less likely to have deep sleep"
+   },
+   {
+    "section": "trait",
+    "group": "Sports, Exercise and Recovery",
+    "name": "Detox Capacity",
+    "level": 2,
+    "result": "Very likely to have reduced detox capacity"
+   },
+   {
+    "section": "trait",
+    "group": "Injury risk and Inflammation",
+    "name": "Sports Injury - Anterior Cruciate Ligament (ACL) rupture",
+    "level": 1,
+    "result": "Slightly increased likelihood for ACL injury"
+   },
+   {
+    "section": "trait",
+    "group": "Injury risk and Inflammation",
+    "name": "Disc Degeneration",
+    "level": 0,
+    "result": "Typical risk for disc degeneration"
+   },
+   {
+    "section": "trait",
+    "group": "Injury risk and Inflammation",
+    "name": "Achilles Tendinopathy",
+    "level": 0,
+    "result": "Typical risk"
+   },
+   {
+    "section": "trait",
+    "group": "Micro Nutrients",
+    "name": "Iron",
+    "level": 2,
+    "result": "Very likely needs a higher intake of Iron"
+   },
+   {
+    "section": "trait",
+    "group": "Micro Nutrients",
+    "name": "Vitamin B12",
+    "level": 1,
+    "result": "Likely needs a higher intake of Vitamin B12"
+   },
+   {
+    "section": "trait",
+    "group": "Micro Nutrients",
+    "name": "Vitamin B9",
+    "level": 0,
+    "result": ""
+   },
+   {
+    "section": "trait",
+    "group": "Micro Nutrients",
+    "name": "Vitamin D",
+    "level": 1,
+    "result": "Likely needs a higher intake of Vitamin D"
+   },
+   {
+    "section": "trait",
+    "group": "Micro Nutrients",
+    "name": "Vitamin C",
+    "level": 0,
+    "result": ""
+   },
+   {
+    "section": "trait",
+    "group": "Micro Nutrients",
+    "name": "Vitamin A",
+    "level": 0,
+    "result": ""
+   },
+   {
+    "section": "trait",
+    "group": "Micro Nutrients",
+    "name": "Magnesium",
+    "level": 1,
+    "result": "Likely needs more Magnesium"
+   },
+   {
+    "section": "trait",
+    "group": "Micro Nutrients",
+    "name": "Calcium",
+    "level": 0,
+    "result": ""
+   },
+   {
+    "section": "trait",
+    "group": "Weight Management",
+    "name": "Obesity",
+    "level": 0,
+    "result": "Typical tendency to gain weight"
+   },
+   {
+    "section": "trait",
+    "group": "Weight Management",
+    "name": "Weight Loss",
+    "level": 1,
+    "result": "Slightly increased risk for rebound weight gain"
+   },
+   {
+    "section": "trait",
+    "group": "Weight Management",
+    "name": "Protein Requirement",
+    "level": 0,
+    "result": "Very likely to have higher protein requirement"
+   },
+   {
+    "section": "trait",
+    "group": "Weight Management",
+    "name": "Dietary Fat Sensitivity",
+    "level": 0,
+    "result": ""
+   },
+   {
+    "section": "trait",
+    "group": "Weight Management",
+    "name": "Carbohydrate Sensitivity",
+    "level": 1,
+    "result": "Slightly increased carbohydrate sensitivity"
+   },
+   {
+    "section": "trait",
+    "group": "Mental Fitness",
+    "name": "Memory",
+    "level": 0,
+    "result": "Likely to have good memory"
+   },
+   {
+    "section": "trait",
+    "group": "Mental Fitness",
+    "name": "Learning Capacity",
+    "level": 1,
+    "result": "Likely to be slightly less effective at feedback-based learning"
+   },
+   {
+    "section": "trait",
+    "group": "Mental Fitness",
+    "name": "Resilience",
+    "level": 1,
+    "result": "Increased vulnerability to stress"
+   },
+   {
+    "section": "trait",
+    "group": "Mental Fitness",
+    "name": "Caffeine Addiction",
+    "level": 0,
+    "result": ""
+   },
+   {
+    "section": "trait",
+    "group": "Mental Fitness",
+    "name": "Nicotine Addiction",
+    "level": 1,
+    "result": "Likely to be addicted to nicotine"
+   },
+   {
+    "section": "trait",
+    "group": "Mental Fitness",
+    "name": "Alcohol Addiction",
+    "level": 0,
+    "result": ""
+   },
+   {
+    "section": "trait",
+    "group": "Mental Fitness",
+    "name": "Circadian rhythm",
+    "level": 1,
+    "result": "Slight tendency toward a delayed circadian rhythm"
+   },
+   {
+    "section": "trait",
+    "group": "Health Monitor",
+    "name": "Bone Mineral Density",
+    "level": 1,
+    "result": "Likely to have low Bone Mineral Density"
+   },
+   {
+    "section": "trait",
+    "group": "Health Monitor",
+    "name": "Low Density Cholesterol Levels (LDL)",
+    "level": 0,
+    "result": ""
+   },
+   {
+    "section": "trait",
+    "group": "Health Monitor",
+    "name": "High Density Cholesterol Levels (HDL)",
+    "level": 0,
+    "result": ""
+   },
+   {
+    "section": "trait",
+    "group": "Health Monitor",
+    "name": "Blood Pressure",
+    "level": 2,
+    "result": "Very likely to have hypertension"
+   },
+   {
+    "section": "trait",
+    "group": "Allergies and Sensitivities",
+    "name": "Peanut Allergy",
+    "level": 0,
+    "result": ""
+   },
+   {
+    "section": "trait",
+    "group": "Allergies and Sensitivities",
+    "name": "Lactose Intolerance",
+    "level": 2,
+    "result": "Very likely to be intolerant to lactose-containing foods like dairy products"
+   },
+   {
+    "section": "disease",
+    "group": "Cardiac Health",
+    "name": "Coronary Heart Disease",
+    "level": 0,
+    "result": ""
+   },
+   {
+    "section": "disease",
+    "group": "Cardiac Health",
+    "name": "Hypertrophic Cardiomyopathy",
+    "level": 0,
+    "result": ""
+   },
+   {
+    "section": "disease",
+    "group": "Cardiac Health",
+    "name": "Sudden Cardiac Arrest",
+    "level": 0,
+    "result": ""
+   },
+   {
+    "section": "disease",
+    "group": "Cardiac Health",
+    "name": "Atrial Fibrillation",
+    "level": 0,
+    "result": ""
+   },
+   {
+    "section": "disease",
+    "group": "Cardiac Health",
+    "name": "Long QT Interval",
+    "level": 0,
+    "result": ""
+   },
+   {
+    "section": "disease",
+    "group": "Cardiac Health",
+    "name": "Stroke",
+    "level": 1,
+    "result": "Increased risk for Stroke (1.22x population risk; population 3 in 100)"
+   },
+   {
+    "section": "disease",
+    "group": "Cardiac Health",
+    "name": "Type 2 Diabetes",
+    "level": 1,
+    "result": "Slightly increased risk for insulin resistance / Type 2 Diabetes (1.12x population risk; population 8 in 100)"
+   }
+  ],
+  "details": {}
+ },
+ "form": {
+  "heightCm": "178",
+  "weightKg": "72",
+  "waist": "81",
+  "bp": "",
+  "hr": "58",
+  "sport": "Football — central midfielder; right-footed, plays for a district club",
+  "life": {
+   "diet": "Eggetarian",
+   "dietNotes": "About 8 eggs a week, paneer and dal daily; fruit once a day; switched to soy milk",
+   "dairy": "Occasional",
+   "dairyBloat": "Yes",
+   "fat": "Low",
+   "actType": "Sports",
+   "actFreq": "5-6",
+   "actIntensity": "High",
+   "sleepHours": "7-8",
+   "sleepQuality": "Good",
+   "chronotype": "Evening person",
+   "sun": "High",
+   "sunscreen": "No",
+   "tobacco": "Never",
+   "alcohol": "Never",
+   "caffeine": "1-2",
+   "caffeineSymptoms": "None",
+   "stress": "Moderate",
+   "coping": "Social support"
+  },
+  "symptoms": "Legs feel heavy in the last 20 minutes of a match. No chest pain, fainting or palpitations.",
+  "injuries": "Right ankle sprain (Grade 2, March 2026, 4 weeks out); recurring left knee pain after long sessions",
+  "conditions": [],
+  "family": [
+   "hypertension",
+   "diabetes"
+  ],
+  "familyNote": "Father on BP tablets since 45",
+  "medications": "Whey protein after training",
+  "investigations": "",
+  "areaNotes": "Iron: feels drained after back-to-back match days\nMind: learns set pieces best from match video; gets nervous before big games but talks to the coach",
+  "priorities": "Iron & B12: CBC, ferritin and B12 this week; eggs and greens daily\nKnees & ankles: Physio-led strength work 3 times a week before the season\nBP: Home readings twice a week for a month, then show your doctor",
+  "changes": "Match-day food | Skips breakfast on match days | Banana, curd and poha 2-3 hours before kick-off",
+  "healthChecks": "CBC + ferritin\nVitamin D",
+  "consults": [
+   "physician",
+   "dietitian"
+  ]
+ },
+ "plan": {
+  "tier": "Fitness"
+ }
+}
