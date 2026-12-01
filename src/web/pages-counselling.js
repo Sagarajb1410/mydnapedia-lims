@@ -67,7 +67,7 @@ ${mayAct && s.status === 'COUNSELLING_SCHEDULED' ? html`<form method="post" acti
 <b>After the session</b><div style="margin-top:6px">${field('Note', 'note', '', { opt: true })}</div>
 <div class="actions"><button name="outcome" value="done">Session held</button><button class="light" name="outcome" value="no_show">Client did not attend</button></div></form>` : ''}
 ${mayAct && PLAN_OPEN.includes(s.status) && !counselling.FORM_OPEN.includes(s.status) ? html`<div class="actions noprint">${h.studioButton('Open action plan', s.sample_id, 'plan', '')}</div>` : ''}
-${mayAct && counselling.FORM_OPEN.includes(s.status) ? html`<div class="actions noprint"><a class="btn ${f && f.status === 'complete' ? 'light' : ''}" href="/samples/${s.sample_id}/counselling/form">${f ? 'Open the counselling form' : 'Fill the counselling form'}</a>${f ? html`<a class="btn light" href="/samples/${s.sample_id}/plan/preview" target="_blank" rel="noopener">Preview the action plan</a>` : ''}${h.studioButton('Action plan window', s.sample_id, 'plan', 'light')}</div>
+${mayAct && counselling.FORM_OPEN.includes(s.status) ? html`<div class="actions noprint"><a class="btn ${f && f.status === 'complete' ? 'light' : ''}" href="/samples/${s.sample_id}/counselling/form">${f ? 'Open the counselling form' : 'Fill the counselling form'}</a><a class="btn light" href="/samples/${s.sample_id}/counselling/blank-form" target="_blank" rel="noopener">Print a blank form</a>${f ? html`<a class="btn light" href="/samples/${s.sample_id}/plan/preview" target="_blank" rel="noopener">Preview the action plan</a>` : ''}${h.studioButton('Action plan window', s.sample_id, 'plan', 'light')}</div>
 ${['COUNSELLING_DONE', 'ACTION_PLAN_DRAFTED'].includes(s.status) && f && f.status === 'complete' ? html`<form method="post" action="/samples/${s.sample_id}/plan/make" class="noprint" style="margin-top:8px"><button>Make the action plan</button> <span class="muted">Builds it in the team's layout (Baseline Health Check &amp; Personalised Plan) for ${t ? t.name : 'this test'}, checks it and sends it for approval.</span></form>` : ''}
 <p class="muted" style="margin:6px 0 0">Fill the form here during or after the session. The action plan reads the results from the converted report and the answers from this form; Preview shows it before you make it. The older action plan window in Report Centre is still there if needed. You can also <a href="/studio?sample=${s.sample_id}&step=form" target="_blank" rel="noopener">fill the form in Report Centre</a>.</p>` : ''}
 ${plans.length ? html`<h3 style="margin:16px 0 6px;font-size:15px">Action plan</h3><div class="table-wrap"><table><tr><th>File</th><th>Uploaded</th><th>Status</th></tr>
@@ -250,6 +250,16 @@ ${sec === 'A1' ? html`<p class="muted" style="margin-top:-4px">BMI: <b>${bmi == 
     if (!counselling.canActOn(ctx.user, s)) throw new UserError('This client is booked with another counsellor.');
     const c = counselling.caseFile(db, ctx.user, s.sample_id);
     h.raw(ctx, 'application/json; charset=utf-8', JSON.stringify(c, null, 2), { 'Content-Disposition': `attachment; filename="${s.sample_id}_case.json"` });
+  });
+
+  // A blank form for this test to print and fill during the session, with
+  // the client's details already on it.
+  router.get('/samples/:id/counselling/blank-form', (ctx) => {
+    allowed(ctx);
+    const { s, p, t } = loadSample(ctx);
+    const age = p.dob ? Math.floor((Date.now() - Date.parse(p.dob)) / 31557600000) : '';
+    const pdf = require('../counselling-form-print').render(t.name, { name: p.full_name, sampleId: s.sample_id, age, gender: p.gender, contact: p.mobile });
+    h.raw(ctx, 'application/pdf', pdf, { 'Content-Disposition': `inline; filename="${s.sample_id}_Counselling_Form.pdf"` });
   });
 
   // ---------- Action plan ----------

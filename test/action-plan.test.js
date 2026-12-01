@@ -169,3 +169,15 @@ test('Sample page: preview and make the plan from the Counselling card', async (
     assert.match(plan.file_name, /_Action_Summary\.pdf$/);
   } finally { server.close(); }
 });
+
+test('Blank counselling form: one per test, same questions as the LIMS form', () => {
+  const fp = require('../src/counselling-form-print');
+  const { FIELDS } = require('../src/counselling-form');
+  const text = (pdf) => readDocument(pdf).pages.map((p) => p.text).join('\n').replace(/\s+/g, ' ');
+  const fit = text(fp.render('MDP Fitness'));
+  const p360 = text(fp.render('MDP 360 Premium', { name: 'Meera Dummy', sampleId: 'MDP00020269903' }));
+  assert.ok(/Counselling Form\W+MDP Fitness/.test(fit) && fit.includes('Sport, position and level') && fit.includes('Off-season'));
+  assert.ok(/Counselling Form\W+MDP 360 Premium/.test(p360) && p360.includes('Occupation and work pattern') && !p360.includes('Off-season'));
+  assert.ok(p360.includes('MDP00020269903') && p360.includes('Meera Dummy'));
+  for (const f of FIELDS.filter((x) => x.type === 'select')) assert.ok(fit.includes(f.label), f.label);
+});
