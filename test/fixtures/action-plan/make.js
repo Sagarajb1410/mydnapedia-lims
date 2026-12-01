@@ -9,7 +9,7 @@ const kase = (patient, form, rows, tier) => ({ app: 'mdp-report-studio-case', ve
 
 // ---------- Fitness: a dummy footballer ----------
 const fitness = kase(
-  { name: 'Rohan Dummy', sampleId: 'MDP00020269911', gender: 'Male', age: 24, reportDate: '18-Nov-2026 11:20', contact: '90000 00011' },
+  { name: 'Rohan Dummy', sampleId: 'MDP00020269911', gender: 'Male', age: 24, reportDate: '18-Nov-2026 11:20' },
   {
     heightCm: '178', weightKg: '72', waist: '81', bp: '', hr: '58',
     sport: 'Football — central midfielder; right-footed, plays for a district club',
@@ -56,7 +56,7 @@ const fitness = kase(
 
 // ---------- 360 Premium: a dummy office worker ----------
 const p360 = kase(
-  { name: 'Meera Dummy', sampleId: 'MDP00020269903', gender: 'Female', age: 41, reportDate: '05-Nov-2026 16:05', contact: '90000 00003' },
+  { name: 'Meera Dummy', sampleId: 'MDP00020269903', gender: 'Female', age: 41, reportDate: '05-Nov-2026 16:05' },
   {
     heightCm: '160', weightKg: '68', waist: '86', bp: '134/86', hr: '78',
     sport: 'Software team lead; desk-based, long screen hours',

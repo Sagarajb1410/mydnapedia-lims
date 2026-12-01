@@ -11,12 +11,12 @@ const keys = (rows) => rows.map((r) => r.key);
 
 test('Fitness summary: the Word layout, fitness areas only, fitted to the athlete', () => {
   const { plan, pdf, name } = ap.make(load('fitness'), { test: 'MDP Fitness', planDate: new Date('2026-12-01') });
-  assert.equal(plan.title, 'Summarised MDP Fitness Report');
+  assert.equal(plan.title, 'Summarised Actionable Fitness Report');
   assert.equal(name, 'MDP00020269911_RD_Action_Summary.pdf');
   assert.deepEqual(plan.details.map((d) => [d[0], d[2]]), [['Name', 'MDP No.'], ['Age / Gender', 'Report'], ['Sport', 'Height / Weight'], ['Report Date', 'Summary Prepared'], ['Prepared By', 'Contact No.']]);
   assert.equal(plan.details[3][1], '18 Nov 2026');
   assert.equal(plan.details[3][3], '01 Dec 2026');
-  assert.equal(plan.details[4][3], '90000 00011');
+  assert.equal(plan.details[4][3], '', 'dummy has no contact number');
   // Dashboard counts every result once.
   assert.equal(plan.counts.act + plan.counts.watch + plan.counts.maintain, plan.total);
   // The counsellor's three priorities, with their labels.
@@ -43,13 +43,13 @@ test('Fitness summary: the Word layout, fitness areas only, fitted to the athlet
   const doc = readDocument(pdf);
   const text = doc.pages.map((p) => p.text).join('\n').replace(/\s+/g, ' ');
   assert.ok(doc.pages.length >= 3 && doc.pages.length <= 5, `pages: ${doc.pages.length}`);
-  for (const t of ['Summarised MDP Fitness Report', 'MDP00020269911', 'Dashboard', 'Your Agreed First 3 Actions', 'What Should You Change From Here Onwards?', 'ACT NOW', 'Know Your Strengths', 'Population Insights', 'Long-term Health']) assert.ok(text.includes(t), t);
+  for (const t of ['Summarised Actionable Fitness Report', 'MDP00020269911', 'Dashboard', 'Your Agreed First 3 Actions', 'What Should You Change From Here Onwards?', 'ACT NOW', 'Know Your Strengths', 'Population Insights', 'Long-term Health']) assert.ok(text.includes(t), t);
   assert.ok(pdf.length < 400000, `size ${pdf.length}`);
 });
 
 test('360 Premium summary keeps its own areas: medicines, carrier, cancer screening', () => {
   const { plan } = ap.make(load('360'), { test: 'MDP 360 Premium' });
-  assert.equal(plan.title, 'Summarised MDP 360° Report');
+  assert.equal(plan.title, 'MDP 360 Premium Summarised Actionable Report');
   assert.equal(plan.details[2][0], 'Occupation');
   for (const k of ['sugar', 'lipids', 'weight', 'drugs']) assert.ok(keys(plan.act).includes(k), k);
   for (const k of ['cancer', 'carrier']) assert.ok(keys(plan.watch).includes(k), k);
@@ -68,7 +68,7 @@ test('Skin and Cardiac summaries stay on their own subject', () => {
     { section: 'trait', name: 'Collagen Quality', level: 2 }, { section: 'trait', name: 'Sun burns', level: 2 }, { section: 'trait', name: 'Teenage Acne', level: 1 },
     { section: 'trait', name: 'Hair Loss', level: 1 }, { section: 'trait', name: 'Vitamin C', level: 1 }, { section: 'trait', name: 'Blood Pressure', level: 2 },
   ], 'Skin Health'));
-  assert.equal(skin.title, 'Summarised MDP Skin Health Report');
+  assert.equal(skin.title, 'MDP Skin Health Summarised Actionable Report');
   assert.ok(!keys([...skin.act, ...skin.watch]).includes('heart'), 'no heart area in a skin summary');
   assert.ok(!skin.longTerm.some((r) => r[0] === 'Now'), 'no heart checks in a skin summary');
   assert.ok(skin.changes.some((r) => r[0] === 'Sun protection'));

@@ -25,22 +25,22 @@ const T_BODY = ['fitness', '360', 'cardiac'];
 
 const TESTS = {
   fitness: {
-    product: 'MDP Fitness', title: 'Summarised MDP Fitness Report', roleLabel: 'Sport',
+    product: 'MDP Fitness', title: 'Summarised Actionable Fitness Report', roleLabel: 'Sport',
     areas: ['heart', 'sugar', 'lipids', 'weight', 'nutrients', 'bone', 'fatigue', 'injury', 'habits', 'prostate', 'lactose', 'allergy', 'gut', 'detox', 'mind', 'sleep', 'other'],
     consults: ['Sports nutritionist'],
   },
   '360': {
-    product: 'MDP 360 Premium', title: 'Summarised MDP 360° Report', roleLabel: 'Occupation',
+    product: 'MDP 360 Premium', title: 'MDP 360 Premium Summarised Actionable Report', roleLabel: 'Occupation',
     areas: ['heart', 'sugar', 'lipids', 'rhythm', 'weight', 'nutrients', 'bone', 'thyroid', 'gut', 'cancer', 'prostate', 'habits', 'lactose', 'allergy', 'fatigue', 'injury', 'immune', 'brain', 'mind', 'sleep', 'detox', 'skin', 'eyes', 'carrier', 'drugs', 'other'],
     consults: ['Clinical nutritionist'],
   },
   cardiac: {
-    product: 'MDP Cardiac Health', title: 'Summarised MDP Cardiac Health Report', roleLabel: 'Occupation',
+    product: 'MDP Cardiac Health', title: 'MDP Cardiac Health Summarised Actionable Report', roleLabel: 'Occupation',
     areas: ['heart', 'rhythm', 'lipids', 'sugar', 'weight', 'nutrients', 'thyroid', 'habits', 'fatigue', 'mind', 'sleep', 'drugs', 'other'],
     consults: ['Cardiologist', 'Clinical nutritionist'],
   },
   skin: {
-    product: 'MDP Skin Health', title: 'Summarised MDP Skin Health Report', roleLabel: 'Occupation',
+    product: 'MDP Skin Health', title: 'MDP Skin Health Summarised Actionable Report', roleLabel: 'Occupation',
     areas: ['skinAgeing', 'sun', 'skinInflam', 'hair', 'skinNutrition', 'other'],
     consults: ['Dermatologist', 'Clinical nutritionist'],
   },

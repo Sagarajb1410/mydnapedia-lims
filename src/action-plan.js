@@ -230,7 +230,7 @@ function build(kase, { test: testName, planDate = new Date() } = {}) {
       ['Age / Gender', [c.age, p.gender].filter(Boolean).join(' / '), 'Report', T.product],
       [T.roleLabel, f.sport ? stripDot(f.sport) : '—', 'Height / Weight', f.heightCm && f.weightKg ? `${f.heightCm} cm / ${f.weightKg} kg${c.bmi ? ` (BMI ${c.bmi})` : ''}` : '—'],
       ['Report Date', shortDate(p.reportDate) || '—', 'Summary Prepared', fmtDate(planDate instanceof Date ? planDate : new Date(planDate))],
-      ['Prepared By', 'Team MYDNAPEDIA', 'Contact No.', clean(p.contact) || '—'],
+      ['Prepared By', 'Team MYDNAPEDIA', 'Contact No.', clean(p.contact)],
     ],
     counts, total: c.rows.length, firstActions, urgent,
     changes: changes(c), doingWell: doingWell(c),
