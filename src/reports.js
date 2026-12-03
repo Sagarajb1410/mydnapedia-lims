@@ -1,10 +1,12 @@
 // Module 4: reports (guideline section 3.4).
 // 1. The partner lab's report (or the in-house result) is stored as the source.
 // 2. The white-labelled report, made in Report Studio, is uploaded and checked:
-//    any partner name, the partner's sample reference, a missing sample ID or an
-//    unreadable file blocks it. Nothing here can override a block.
+//    any partner name, the partner's sample reference, a missing sample ID, a
+//    missing References section or an unreadable file blocks it. Nothing here can
+//    override a block.
 // 3. The admin approves it after looking at every page, then releases it. The
 //    check runs again at release. Release stops the TAT clock.
+const { hasReferences, MIN_CITATIONS } = require('./studio-refs');
 const crypto = require('node:crypto');
 const { nowIso, audit, UserError, getSetting } = require('./util');
 const notify = require('./notify');
@@ -121,6 +123,7 @@ function checkReport(db, buffer, s, { noun = 'report' } = {}) {
     // Nothing below can be read; the by-eye check covers it.
   } else if (noun === 'report') {
     if (!flat.includes(norm(s.sample_id))) problems.push(`The report does not show this sample's ID (${s.sample_id}). It may belong to another client.`);
+    if (!hasReferences(pages.map((p) => p.text).join('\n'))) problems.push(`The report has no References section (at least ${MIN_CITATIONS} sources with a PMID or DOI). Convert it again in Report Centre, which adds the section to every report.`);
   } else if (!flat.includes(norm(s.sample_id)) && !(patient && flat.includes(norm(patient.full_name)))) {
     problems.push(`The ${noun} shows neither this sample's ID (${s.sample_id}) nor the client's name. It may belong to another client.`);
   }
