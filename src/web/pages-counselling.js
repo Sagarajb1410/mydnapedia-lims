@@ -284,7 +284,7 @@ ${sec === 'A1' ? html`<p class="muted" style="margin-top:-4px">BMI: <b>${bmi == 
     let kase = null;
     try { kase = json && JSON.parse(json); } catch { kase = null; }
     if (!kase || !kase.clinical || !Array.isArray(kase.clinical.rows) || !kase.clinical.rows.length) {
-      throw new UserError('The LIMS has no results for this client yet. Convert the partner report in Report Centre first; the action plan reads the results from it.');
+      throw new UserError('The LIMS has no results saved for this client (the report was not converted in this LIMS). Click "Action plan window", add the white-labelled report there and make the plan: it reads the results from the report.');
     }
     return { s, ...actionPlan.make(kase, { test: t.name }) };
   };

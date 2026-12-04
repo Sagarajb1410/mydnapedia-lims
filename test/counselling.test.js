@@ -219,3 +219,23 @@ test('an early client with no counselling form: the reason is recorded and the p
   assert.equal(status(db, s), 'ACTION_PLAN_DRAFTED');
   assert.throws(() => counselling.skipForm(db, counsellor, s.sample_id, { reason: 'Early sample again' }), /only after the report is released/);
 });
+
+test('the action plan window makes the team layout from the report alone and saves it for a client with no form', () => {
+  const { db, store, s, counsellor, lab } = fresh();
+  const studio = require('../src/studio');
+  const p = db.get('SELECT * FROM patients WHERE id = ?', s.patient_id);
+  const kase = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, 'fixtures/action-plan/fitness.json'), 'utf8'));
+  kase.form = {};
+  kase.patient = { ...kase.patient, name: p.full_name, sampleId: s.sample_id };
+  const call = (user, extra) => studio.api(db, store, { user, action: 'planPdf', sampleId: s.sample_id, test: 'MDP Fitness', case: JSON.stringify(kase), ...extra });
+  assert.throws(() => call(lab), /Only counsellors/);
+  const made = call(counsellor);
+  assert.match(made.name, /Action_Summary\.pdf$/);
+  assert.match(Buffer.from(made.b64, 'base64').subarray(0, 5).toString(), /%PDF-/);
+  // A report for another sample is not saved on this one.
+  assert.throws(() => studio.api(db, store, { user: counsellor, action: 'planPdf', sampleId: s.sample_id, case: JSON.stringify({ ...kase, patient: { ...kase.patient, sampleId: 'MDP00099999999' } }), save: true }), /is for sample MDP00099999999/);
+  const saved = call(counsellor, { save: true, noForm: true });
+  assert.equal(saved.version, 1);
+  assert.equal(counselling.loadForm(db, s.id).data.skipped, true);
+  assert.equal(status(db, s), 'ACTION_PLAN_DRAFTED');
+});
