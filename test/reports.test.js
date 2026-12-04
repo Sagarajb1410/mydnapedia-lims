@@ -10,6 +10,7 @@ const reports = require('../src/reports');
 const pdftext = require('../src/pdftext');
 const pdfwrite = require('../src/pdfwrite');
 const { istDate } = require('../src/util');
+const { refLines, buildReferences, withoutReferences, patchRefs } = require('../src/studio-refs');
 
 function memStorage() {
   const files = new Map();
@@ -37,7 +38,9 @@ function atPartner(db, lab) {
   tracking.partnerReceived(db, lab, s.sample_id, { receivedOn: istDate(), ref: 'PLREF-7788' });
   return s;
 }
-const file = (lines) => ({ filename: 'x.pdf', data: pdfwrite.write([lines]) });
+// Converted reports end with a References page; a file with no text gets none.
+const REFS_PAGE = refLines('vitamin d caffeine ldl cholesterol');
+const file = (lines, { refs = true } = {}) => ({ filename: 'x.pdf', data: pdfwrite.write(refs && lines.some(Boolean) ? [lines, REFS_PAGE] : [lines]) });
 
 test('text extraction handles simple fonts, Type0 fonts with ToUnicode and compressed streams', () => {
   const simple = pdftext.extract(pdfwrite.write([['Hello (World) MDP00020260001'], ['Second page']]));
@@ -90,7 +93,7 @@ test('the check blocks partner names, split names, metadata, the partner referen
   const { db, store, lab } = fresh();
   const s = atPartner(db, lab);
   reports.uploadSource(db, store, lab, s.sample_id, file(['partner report']));
-  const check = (lines, opts) => reports.checkReport(db, pdfwrite.write([lines], opts), db.get('SELECT * FROM samples WHERE id = ?', s.id));
+  const check = (lines, opts) => reports.checkReport(db, pdfwrite.write(lines.some(Boolean) ? [lines, REFS_PAGE] : [lines], opts), db.get('SELECT * FROM samples WHERE id = ?', s.id));
   const ok = [`Report Person ${s.sample_id}`, 'Result text long enough to be a real report page for checking.'];
   assert.equal(check(ok).ok, true);
   assert.match(check([...ok, 'Tested by ACME   genomics']).problems.join(), /Acme Genomics/);
@@ -165,4 +168,48 @@ test('a pictures-only report needs the admin to check it by eye, and an approved
   assert.equal(db.get('SELECT status FROM samples WHERE id = ?', s.id).status, 'REPORT_RELEASED');
   // A partner name in readable text still blocks outright.
   assert.equal(reports.checkReport(db, pdfwrite.write([[...ok, 'Acme Genomics']]), db.get('SELECT * FROM samples WHERE id = ?', s.id)).pictureOnly, false);
+});
+
+test('a report without a References section is blocked, at upload and at release', () => {
+  const { db, store, lab } = fresh();
+  const s = atPartner(db, lab);
+  reports.uploadSource(db, store, lab, s.sample_id, file(['partner report']));
+  const r = reports.uploadBranded(db, store, lab, s.sample_id, file([`Report Person ${s.sample_id}`, 'Result text long enough to be a real report page.'], { refs: false }));
+  assert.equal(r.check.ok, false);
+  assert.match(r.check.problems.join(), /no References section/);
+  const r2 = reports.uploadBranded(db, store, lab, s.sample_id, file([`Report Person ${s.sample_id}`, 'Result text long enough to be a real report page.']));
+  assert.equal(r2.check.ok, true, r2.check.problems.join());
+});
+
+test('the References section lists the sources for what the report mentions, grouped and numbered', () => {
+  const text = buildReferences('Vitamin B12\nLikely to need more\nPeanut Allergy\nClopidogrel\n1. Check for a history of eczema, or Parkinson\'s disease in the family, before you start.');
+  assert.match(text, /^# References\n/);
+  assert.match(text, /\*\*Genetic databases and guidelines used across the report\*\*\n\n1\. Buniello/);
+  assert.match(text, /Hazra A.*PMID: 18776911/);
+  assert.match(text, /Hong X.*PMID: 25710614/);
+  assert.match(text, /Lee CR.*PMID: 35034351/);
+  assert.doesNotMatch(text, /Parkinson|psoriasis|dermatitis/i, 'nothing for conditions the report only mentions in a sentence, or not at all');
+  assert.deepEqual(text.match(/^\d+(?=\. )/gm), ['1', '2', '3', '4', '5']);
+  // Every citation can be looked up.
+  for (const line of text.split('\n').filter((l) => /^\d+\. /.test(l))) assert.match(line, /(PMID: \d{7,8}|DOI: 10\.\S+)$/);
+  // A section typed into the settings is replaced, not printed twice.
+  assert.equal(withoutReferences('# Methodology\nText.\n\n# References\n1. Old one\n\n# Limitation\nMore.'), '# Methodology\nText.\n\n# Limitation\nMore.');
+});
+
+test('the tool is changed to add the References section and print Methodology every time', () => {
+  // The pieces of the tool the LIMS changes, in the shape the real file has them.
+  const tool = '<script>function $p(e,t,r){let n={x:44,width:507,size:9.6},{pages:i,opt:a}=Za(e,Ja(t.methodology.text,t,r),n,It.top-46-16);return i.map(s=>{let o=new Wr(e);return Xa(o,s,a,46),o})}'
+    + 'function Za(e,t,r,n){let o=[[]],l=0;for(let h of s.items)h.y-l>n&&(l=h.y-(h.kind==="h1"?a.h1Size:a.leading),o.push([])),o[o.length-1].push({...h,y:h.y-l});}'
+    + 'let m=z=>{let D=z.staticKind;return D==="methodology"?t.pages.methodology==="retype"?"methodology":t.pages.methodology==="keep"?"keep":"drop":"keep"},'
+    + 'p={methodology:t.pages.methodology==="retype"?$p(d,t,_):[],legal:[]},g=[],v=[],b=!1,C=!1;'
+    + 'for(let z of l){let D=m(z);D==="keep"?v.push({orig:z}):D==="methodology"?(b||p.methodology.forEach(G=>v.push({gen:"methodology",cv:G})),b=!0):0}C||p.legal.forEach(z=>v.push({gen:"legal",cv:z}))</script>';
+  const out = patchRefs(tool);
+  assert.notEqual(out, tool);
+  assert.match(out, /methodology:\$p\(d,mdpWithRefs\(t,l\),_\)/);
+  assert.match(out, /D==="methodology"\?"methodology":"keep"/);
+  assert.match(out, /\}b\|\|p\.methodology\.forEach\(z=>v\.push\(\{gen:"methodology",cv:z\}\)\),C\|\|p\.legal/);
+  assert.match(out, /It\.top-76-16\);return i\.map\(\(s,k\)=>/);
+  assert.match(out, /var mdpRefs=.*function \$p\(/s);
+  // An unknown version of the tool is left exactly as it is.
+  assert.equal(patchRefs('<script>other()</script>'), '<script>other()</script>');
 });

@@ -22,6 +22,7 @@ const form = require('./counselling-form');
 const { patchForm } = require('./studio-form');
 const { scopePlan } = require('./studio-plan');
 const { patchText } = require('./studio-text');
+const { patchRefs } = require('./studio-refs');
 const { nowIso, audit, UserError, getSetting } = require('./util');
 
 // Two copies of the tool: the main one (360 Premium, Fitness, Cardiac) and the
@@ -181,6 +182,8 @@ function base(db, storage, tool = 'main') {
   text = patchForm(text);
   // Puts back characters the partner's PDF lost as "?", and fixes its spelling slips (see studio-text.js).
   text = patchText(text);
+  // Every report ends with a References section (see studio-refs.js).
+  text = patchRefs(text);
   // Each action plan fits its own test (see studio-plan.js).
   text = exposeCase(scopePlan(text));
   if (tool === 'main') text = useProduct(guardSkin(text));
@@ -347,11 +350,24 @@ async function useForm(file,force){
 function make(){
   var c=current(),rows=c&&c.clinical&&c.clinical.rows?c.clinical.rows.length:0;
   if(!rows)return say('#mdp-msg','Add the white-labelled report first (step 1).',false);
-  if(!answers(c.form))return say('#mdp-msg','Add the counsellor’s filled form first (step 2).',false);
+  if(!answers(c.form)&&!window.__mdpNoForm){say('#mdp-msg','There is no counsellor’s form yet (step 2). Add it, or make the plan from the report alone.',false);var nb=document.createElement('button');nb.type='button';nb.className='mdp-btn';nb.style.marginTop='6px';nb.textContent='Make the plan without a form';nb.addEventListener('click',function(){window.__mdpNoForm=1;make()});$('#mdp-msg').appendChild(nb);return}
   var age=String($('#mdp-age').value||'').trim()||ageFrom(c.patient);
   if(!age){$('#mdp-age').focus();return say('#mdp-msg','Type the client’s age (in years) in the box beside the test in step 3, then create the plan again.',false)}
-  window.__mdpOpenCase(Object.assign({},c,{patient:Object.assign({},c.patient||{},{age:age}),plan:Object.assign({},c.plan||{},{tier:$('#mdp-tier').value})}));
-  tab('plan');say('#mdp-msg','Action plan created below. Download it as Word or PDF'+(L.sample?', or send it to the LIMS on the LIMS tab.':'.'),true);
+  var kase=Object.assign({},c,{patient:Object.assign({},c.patient||{},{age:age}),plan:Object.assign({},c.plan||{},{tier:$('#mdp-tier').value})});
+  window.__mdpOpenCase(kase);
+  // The plan itself is the team's Summarised Actionable Report, made by the
+  // LIMS; the tool's own plan stays on the Action plan tab as before.
+  say('#mdp-msg','Making the action plan…');
+  var ask=function(save){return fetch(L.url,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'planPdf',key:L.key,sampleId:L.sample||'',test:'MDP '+$('#mdp-tier').value,case:JSON.stringify(kase),save:save,noForm:!answers(kase.form)})}).then(function(r){return r.json()})};
+  ask(false).then(function(r){
+    if(!r.ok)return say('#mdp-msg',r.error||'The action plan could not be made.',false);
+    var bin=atob(r.data.b64),u8=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    var url=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));
+    var m=$('#mdp-msg');say('#mdp-msg','✓ Action plan made: Summarised Actionable Report (Act / Watch / Maintain). ',true);
+    var a=document.createElement('a');a.className='mdp-btn';a.href=url;a.download=r.data.name;a.textContent='Download the action plan (PDF)';a.style.marginRight='6px';m.appendChild(a);
+    var o=document.createElement('a');o.className='mdp-btn';o.href=url;o.target='_blank';o.textContent='Open it';o.style.marginRight='6px';m.appendChild(o);
+    if(L.sample){var b=document.createElement('button');b.type='button';b.className='mdp-btn';b.textContent='Save it to the LIMS';b.addEventListener('click',function(){b.disabled=true;ask(true).then(function(x){var t=document.createElement('div');t.className='st'+(x.ok?' ok':' bad');t.textContent=x.ok?'✓ Saved as action plan v'+x.data.version+'. It waits for the admin’s approval in the LIMS.':(x.error||'It could not be saved.');m.appendChild(t);if(!x.ok)b.disabled=false})});m.appendChild(b)}
+  }).catch(function(){say('#mdp-msg','The LIMS could not be reached. Check that it is running and try again.',false)});
 }
 async function planWindow(){
   panel();
@@ -413,7 +429,7 @@ function caseFor(db, storage, user, s) {
   try { c = JSON.parse(json); } catch { return json; }
   const p = db.get('SELECT * FROM patients WHERE id = ?', s.patient_id);
   if (!p || !c || typeof c !== 'object') return json;
-  const lims = { name: p.full_name, sampleId: s.sample_id, gender: p.gender, age: p.dob ? ageOf(p.dob) : String(samples.patientAge(p) ?? '') };
+  const lims = { name: p.full_name, sampleId: s.sample_id, gender: p.gender, age: p.dob ? ageOf(p.dob) : String(samples.patientAge(p) ?? ''), contact: p.mobile };
   const patient = { ...(c.patient || {}) };
   let changed = false;
   for (const [k, v] of Object.entries(lims)) if ((patient[k] == null || patient[k] === '') && v) { patient[k] = v; changed = true; }
@@ -481,6 +497,32 @@ function api(db, storage, req) {
   const user = req.user;
   const id = String(req.sampleId || '').trim().toUpperCase();
   if (req.action === 'ping') return { lab: getSetting(db, 'labName') };
+  // The action plan in the team's layout (Summarised Actionable Report),
+  // built here from the case the window read: the white-labelled report's
+  // results and the form's answers, if any. With save, it is stored as the
+  // sample's next action plan.
+  if (req.action === 'planPdf') {
+    if (!['admin', 'counsellor'].includes(user.role)) throw new UserError('Only counsellors and the admin can make the action plan.');
+    let kase;
+    try { kase = JSON.parse(String(req.case || '')); } catch { kase = null; }
+    if (!kase || !kase.clinical || !Array.isArray(kase.clinical.rows) || !kase.clinical.rows.length) throw new UserError('Add the white-labelled report first (step 1).');
+    const r = require('./action-plan').make(kase, { test: String(req.test || '') });
+    if (!req.save) return { name: r.name, b64: r.pdf.toString('base64') };
+    if (!id) throw new UserError('Open this window from the sample in the LIMS to save the plan there.');
+    const norm = (x) => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const of = (kase.patient || {}).sampleId;
+    if (of && norm(of) !== norm(id)) throw new UserError(`This report is for sample ${of}, but the window is open on ${id}. Open the action plan from sample ${of} in the LIMS to save it there.`);
+    // Made without a form: an early client with no counselling form is noted
+    // as such (as on the sample's Counselling card) so the plan can be stored.
+    const s0 = samples.load(db, user, id);
+    const f0 = counselling.loadForm(db, s0.id);
+    if (req.noForm && !(f0 && f0.status === 'complete') && counselling.SKIP_FROM.includes(s0.status)) {
+      counselling.skipForm(db, user, id, { reason: 'Action plan made from the report alone (no counselling form).' });
+    }
+    const up = counselling.uploadPlan(db, storage, user, id, { filename: r.name, type: 'application/pdf', data: r.pdf });
+    if (!up.check.ok) throw new UserError(`Blocked by the LIMS check: ${up.check.problems.join(' ')}`);
+    return { name: r.name, version: up.version };
+  }
   if (!id) throw new UserError('Type or scan the sample ID first.');
   const s = samples.load(db, user, id);
   const p = db.get('SELECT * FROM patients WHERE id = ?', s.patient_id);
@@ -534,4 +576,4 @@ function api(db, storage, req) {
   throw new UserError('Unknown request.');
 }
 
-module.exports = { install, status, page, api, docs, scrub, looksLikeStudio, toolOf, guardSkin, useProduct, NAME, LINK_PATCHES, TOOLS };
+module.exports = { install, status, page, api, docs, caseFor, scrub, looksLikeStudio, toolOf, guardSkin, useProduct, NAME, LINK_PATCHES, TOOLS };

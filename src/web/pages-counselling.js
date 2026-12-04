@@ -3,6 +3,7 @@ const { html, raw, field, select, statusPill } = require('./views');
 const counselling = require('../counselling');
 const { head: centreHead } = require('./pages-studio');
 const form = require('../counselling-form');
+const actionPlan = require('../action-plan');
 const reports = require('../reports');
 const samples = require('../samples');
 const { fmtDateTime, fmtDate, UserError, istDate } = require('../util');
@@ -58,7 +59,7 @@ ${field('Meeting link', 'link', '', { opt: true, attrs: 'placeholder="https://me
     return html`<div class="card" id="counselling"><h2 style="margin-top:0">Counselling</h2><dl class="facts">
 <dt>Report</dt><dd>${released ? html`<a href="/reports/${released.id}/file" target="_blank">Open the released report</a>` : '—'}${source && mayAct ? html` · <a href="/reports/${source.id}/file" target="_blank">partner's original</a>` : ''}</dd>
 ${session ? html`<dt>Session</dt><dd>${fmtDateTime(session.scheduled_at)} · ${session.mode} with ${session.counsellor_name}<br><span class="pill ${session.status === 'done' ? 'good' : session.status === 'no_show' ? 'bad' : ''}">${{ scheduled: 'Booked', done: 'Held', no_show: 'Did not attend', cancelled: 'Cancelled' }[session.status]}</span>${session.meeting_link ? html` <a href="${session.meeting_link}" target="_blank" rel="noopener">Meeting link</a>` : ''}</dd>` : ''}
-<dt>Counselling form</dt><dd>${f ? html`<span class="pill ${f.status === 'complete' ? 'good' : 'warn'}">${f.status === 'complete' ? 'Complete' : 'Draft'}</span> · updated ${fmtDateTime(f.updated_at)}` : 'Not started'}</dd></dl>
+<dt>Counselling form</dt><dd>${f && f.data.skipped ? html`<span class="pill">No form</span> ${f.data.reason}` : f ? html`<span class="pill ${f.status === 'complete' ? 'good' : 'warn'}">${f.status === 'complete' ? 'Complete' : 'Draft'}</span> · updated ${fmtDateTime(f.updated_at)}` : 'Not started'}</dd></dl>
 ${!mayAct ? html`<p class="muted">This client is booked with another counsellor.</p>` : ''}
 ${mayAct && s.status === 'REPORT_RELEASED' ? html`${slotForm}${bookForm}` : ''}
 ${mayAct && s.status === 'COUNSELLING_SCHEDULED' ? html`<details class="noprint" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Change the booking</summary>${slotForm}${bookForm}</details>` : ''}
@@ -66,8 +67,13 @@ ${mayAct && s.status === 'COUNSELLING_SCHEDULED' ? html`<form method="post" acti
 <b>After the session</b><div style="margin-top:6px">${field('Note', 'note', '', { opt: true })}</div>
 <div class="actions"><button name="outcome" value="done">Session held</button><button class="light" name="outcome" value="no_show">Client did not attend</button></div></form>` : ''}
 ${mayAct && PLAN_OPEN.includes(s.status) && !counselling.FORM_OPEN.includes(s.status) ? html`<div class="actions noprint">${h.studioButton('Open action plan', s.sample_id, 'plan', '')}</div>` : ''}
-${mayAct && counselling.FORM_OPEN.includes(s.status) ? html`<div class="actions noprint"><a class="btn ${f && f.status === 'complete' ? 'light' : ''}" href="/samples/${s.sample_id}/counselling/form">${f ? 'Open the counselling form' : 'Fill the counselling form'}</a>${h.studioButton('Make the action plan', s.sample_id, 'plan', f && f.status === 'complete' ? '' : 'light')}</div>
-<p class="muted" style="margin:6px 0 0">Fill the form here during or after the session, then make the action plan: its window opens with the white-labelled report and this form already loaded. You can also <a href="/studio?sample=${s.sample_id}&step=form" target="_blank" rel="noopener">fill the form in Report Centre</a>.</p>` : ''}
+${mayAct && counselling.FORM_OPEN.includes(s.status) ? html`<div class="actions noprint"><a class="btn ${f && f.status === 'complete' ? 'light' : ''}" href="/samples/${s.sample_id}/counselling/form">${f ? 'Open the counselling form' : 'Fill the counselling form'}</a><a class="btn light" href="/samples/${s.sample_id}/counselling/blank-form" target="_blank" rel="noopener">Print a blank form</a>${f ? html`<a class="btn light" href="/samples/${s.sample_id}/plan/preview" target="_blank" rel="noopener">Preview the action plan</a>` : ''}${h.studioButton('Action plan window', s.sample_id, 'plan', 'light')}</div>
+${['COUNSELLING_DONE', 'ACTION_PLAN_DRAFTED'].includes(s.status) && f && f.status === 'complete' ? html`<form method="post" action="/samples/${s.sample_id}/plan/make" class="noprint" style="margin-top:8px"><button>Make the action plan</button> <span class="muted">Builds the Summarised Actionable Report (Act / Watch / Maintain) for ${t ? t.name : 'this test'}, checks it and sends it for approval.</span></form>` : ''}
+<p class="muted" style="margin:6px 0 0">Fill the form here during or after the session. The action plan reads the results from the converted report and the answers from this form; Preview shows it before you make it. The older action plan window in Report Centre is still there if needed. You can also <a href="/studio?sample=${s.sample_id}&step=form" target="_blank" rel="noopener">fill the form in Report Centre</a>.</p>` : ''}
+${mayAct && counselling.SKIP_FROM.includes(s.status) && !(f && f.status === 'complete') ? html`<details class="noprint" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">No counselling form for this client?</summary>
+<form method="post" action="/samples/${s.sample_id}/counselling/skip-form" style="margin-top:8px"><p class="muted" style="margin:0 0 6px">For early clients who have no form. The action plan is then made from the report alone, without their lifestyle answers. Filling the form later replaces this.</p>
+${field('Why there is no form', 'skip_reason', '', { required: true, attrs: 'placeholder="Early sample, counselled before the form was used"' })}
+<div class="actions"><button class="light">Make the action plan without a form</button></div></form></details>` : ''}
 ${plans.length ? html`<h3 style="margin:16px 0 6px;font-size:15px">Action plan</h3><div class="table-wrap"><table><tr><th>File</th><th>Uploaded</th><th>Status</th></tr>
 ${plans.map((r) => html`<tr><td><a href="/plans/${r.id}/file">Action plan v${r.version}</a> <span class="muted">(${r.file_type === 'docx' ? 'Word' : 'PDF'})</span></td><td>${fmtDateTime(r.uploaded_at)}<br><span class="muted">${r.uploaded_by_name || ''}</span></td>
 <td><span class="pill ${PLAN_TONE[r.status] || ''}">${PLAN_STATUS[r.status]}</span>${r.review_note ? html`<br><span class="muted">${r.reviewed_by_name}: ${r.review_note}</span>` : ''}</td></tr>`)}</table></div>
@@ -239,7 +245,14 @@ ${sec === 'A1' ? html`<p class="muted" style="margin-top:-4px">BMI: <b>${bmi == 
     const complete = ctx.body.do === 'complete';
     counselling.saveForm(db, ctx.user, ctx.params.id, ctx.body, { complete });
     h.redirect(ctx, complete ? `/samples/${ctx.params.id}` : `/samples/${ctx.params.id}/counselling/form`,
-      { type: 'ok', text: complete ? 'Counselling form complete. Prepare the action plan in Report Centre.' : 'Draft saved.' });
+      { type: 'ok', text: complete ? 'Counselling form complete. Make the action plan from the Counselling card.' : 'Draft saved.' });
+  });
+
+  router.post('/samples/:id/counselling/skip-form', (ctx) => {
+    allowed(ctx);
+    loadSample(ctx);
+    counselling.skipForm(db, ctx.user, ctx.params.id, { reason: ctx.body.skip_reason });
+    h.redirect(ctx, `/samples/${ctx.params.id}#counselling`, { type: 'ok', text: 'Noted: no counselling form. Make the action plan from the report with "Make the action plan".' });
   });
 
   router.get('/samples/:id/counselling/case-file', (ctx) => {
@@ -250,7 +263,45 @@ ${sec === 'A1' ? html`<p class="muted" style="margin-top:-4px">BMI: <b>${bmi == 
     h.raw(ctx, 'application/json; charset=utf-8', JSON.stringify(c, null, 2), { 'Content-Disposition': `attachment; filename="${s.sample_id}_case.json"` });
   });
 
+  // A blank form for this test to print and fill during the session, with
+  // the client's details already on it.
+  router.get('/samples/:id/counselling/blank-form', (ctx) => {
+    allowed(ctx);
+    const { s, p, t } = loadSample(ctx);
+    const age = p.dob ? Math.floor((Date.now() - Date.parse(p.dob)) / 31557600000) : '';
+    const pdf = require('../counselling-form-print').render(t.name, { name: p.full_name, sampleId: s.sample_id, age, gender: p.gender, contact: p.mobile });
+    h.raw(ctx, 'application/pdf', pdf, { 'Content-Disposition': `inline; filename="${s.sample_id}_Counselling_Form.pdf"` });
+  });
+
   // ---------- Action plan ----------
+  // The action plan in the team's layout, made by the LIMS from the converted
+  // report's results and this counselling form. Preview downloads it; Make
+  // stores it as the next version, checked like an uploaded plan.
+  const templatePlan = (ctx) => {
+    const { s, t } = loadSample(ctx);
+    if (!counselling.canActOn(ctx.user, s)) throw new UserError('This client is booked with another counsellor.');
+    const json = require('../studio').caseFor(db, storage, ctx.user, s);
+    let kase = null;
+    try { kase = json && JSON.parse(json); } catch { kase = null; }
+    if (!kase || !kase.clinical || !Array.isArray(kase.clinical.rows) || !kase.clinical.rows.length) {
+      throw new UserError('The LIMS has no results saved for this client (the report was not converted in this LIMS). Click "Action plan window", add the white-labelled report there and make the plan: it reads the results from the report.');
+    }
+    return { s, ...actionPlan.make(kase, { test: t.name }) };
+  };
+  router.get('/samples/:id/plan/preview', (ctx) => {
+    allowed(ctx);
+    const r = templatePlan(ctx);
+    h.raw(ctx, 'application/pdf', r.pdf, { 'Content-Disposition': `inline; filename="${r.name}"` });
+  });
+  router.post('/samples/:id/plan/make', (ctx) => {
+    allowed(ctx);
+    const r = templatePlan(ctx);
+    const up = counselling.uploadPlan(db, storage, ctx.user, ctx.params.id, { filename: r.name, type: 'application/pdf', data: r.pdf });
+    h.redirect(ctx, `/samples/${ctx.params.id}`, up.check.ok
+      ? { type: 'ok', text: `Action plan v${up.version} made and checked. It is waiting for the admin to approve it.` }
+      : { type: 'error', text: 'The action plan was made but blocked by the check. See what was found below.' });
+  });
+
   router.post('/samples/:id/plan', (ctx) => {
     allowed(ctx);
     loadSample(ctx);

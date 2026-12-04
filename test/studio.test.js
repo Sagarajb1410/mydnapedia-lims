@@ -9,6 +9,7 @@ const storage = require('../src/storage');
 const seed = require('../src/seed');
 const pdfwrite = require('../src/pdfwrite');
 const studio = require('../src/studio');
+const { refLines } = require('../src/studio-refs');
 const counselling = require('../src/counselling');
 const { createApp } = require('../src/web/app');
 
@@ -88,7 +89,7 @@ test('Report Centre is installed, renamed and linked to the LIMS', async () => {
 
     const s = d.get("SELECT * FROM samples WHERE sample_id = 'MDP00020260008'");
     const p = d.get('SELECT * FROM patients WHERE id = ?', s.patient_id);
-    const pdf = (lines) => pdfwrite.write([lines], { title: 'MDP Skin Health', author: 'MyDNAPedia' }).toString('base64');
+    const pdf = (lines) => pdfwrite.write([lines, refLines('vitamin d')], { title: 'MDP Skin Health', author: 'MyDNAPedia' }).toString('base64');
     const leak = await call({ action: 'push', sampleId: s.sample_id, kind: 'report', name: 'r.pdf', mime: 'application/pdf', b64: pdf(['MyDNAPedia', `Name: ${p.full_name}  Sample ID: ${s.sample_id}`, 'Analysed by Acme Genomics']) });
     assert.strictEqual(leak.ok, false);
     assert.match(leak.error, /Blocked by the LIMS check/);

@@ -9,6 +9,7 @@ const samples = require('./samples');
 const reports = require('./reports');
 const counselling = require('./counselling');
 const pdfwrite = require('./pdfwrite');
+const { refLines } = require('./studio-refs');
 
 const TESTS = [
   { code: 'MDP360P', name: 'MDP 360 Premium', short_name: 'MDP 360 PREMIUM', sample_type: 'Saliva', route: 'partner_lab', tat_days: 21, prices: [24999, 14999, 12999] },
@@ -149,7 +150,9 @@ function demo(db, store = null) {
           : [{ text: 'Acme Genomics Labs (dummy partner lab)', size: 16, bold: true }, `Name: ${p.full_name}    Sample ID: AGX-${s.id}9917`];
       const body = ['', { text: 'Your Genetic Result', bold: true }, 'Vitamin D: Likely to need a higher intake', 'Caffeine metabolism: Normal', 'LDL cholesterol: Slightly increased risk', '', 'Dummy report for the test version. Not a real result.'];
       const foot = leak ? ['', 'Analysed by Acme Genomics Labs, Bengaluru'] : ['', 'Know Your DNA - Make Better Choices - Live Healthier', 'A Unit of TVASTI Health and Wellness Private Limited'];
-      return { filename: branded ? `${s.sample_id}.pdf` : 'partner-report.pdf', type: 'application/pdf', data: pdfwrite.write([[...head, ...body], foot], { title: t.name, author: branded ? 'MyDNAPedia' : 'Acme Genomics' }) };
+      // Converted reports end with a References section; the release check needs it.
+      const refs = branded ? [refLines(body.map((b) => b.text || b).join('\n'))] : [];
+      return { filename: branded ? `${s.sample_id}.pdf` : 'partner-report.pdf', type: 'application/pdf', data: pdfwrite.write([[...head, ...body], ...refs, foot], { title: t.name, author: branded ? 'MyDNAPedia' : 'Acme Genomics' }) };
     };
     const releaseFull = (x) => {
       const l1 = tracking.scheduleLeg1(db, root, { samplePks: [x.id], pickupDate: day, window: win });
