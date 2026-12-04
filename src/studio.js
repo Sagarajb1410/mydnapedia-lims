@@ -416,7 +416,7 @@ function caseFor(db, storage, user, s) {
   try { c = JSON.parse(json); } catch { return json; }
   const p = db.get('SELECT * FROM patients WHERE id = ?', s.patient_id);
   if (!p || !c || typeof c !== 'object') return json;
-  const lims = { name: p.full_name, sampleId: s.sample_id, gender: p.gender, age: p.dob ? ageOf(p.dob) : String(samples.patientAge(p) ?? '') };
+  const lims = { name: p.full_name, sampleId: s.sample_id, gender: p.gender, age: p.dob ? ageOf(p.dob) : String(samples.patientAge(p) ?? ''), contact: p.mobile };
   const patient = { ...(c.patient || {}) };
   let changed = false;
   for (const [k, v] of Object.entries(lims)) if ((patient[k] == null || patient[k] === '') && v) { patient[k] = v; changed = true; }
@@ -537,4 +537,4 @@ function api(db, storage, req) {
   throw new UserError('Unknown request.');
 }
 
-module.exports = { install, status, page, api, docs, scrub, looksLikeStudio, toolOf, guardSkin, useProduct, NAME, LINK_PATCHES, TOOLS };
+module.exports = { install, status, page, api, docs, caseFor, scrub, looksLikeStudio, toolOf, guardSkin, useProduct, NAME, LINK_PATCHES, TOOLS };
