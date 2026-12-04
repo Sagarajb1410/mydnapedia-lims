@@ -198,3 +198,24 @@ test('counsellor availability: slots, staff booking, patient booking, rebooking 
   assert.equal(db.get('SELECT status FROM counsellor_slots WHERE id = ?', mine[1].id).status, 'open');
 });
 const UserErrorLike = (e) => e.name === 'UserError' || e.constructor.name === 'UserError';
+
+test('an early client with no counselling form: the reason is recorded and the plan is made from the report alone', () => {
+  const { db, store, s, counsellor, lab } = fresh();
+  const p = db.get('SELECT * FROM patients WHERE id = ?', s.patient_id);
+  const planFile = { filename: 'plan.docx', type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', data: docx(`Personalised Action Plan\n${p.full_name}\nWalk daily.`) };
+  assert.throws(() => counselling.skipForm(db, lab, s.sample_id, { reason: 'Early sample' }));
+  assert.throws(() => counselling.skipForm(db, counsellor, s.sample_id, { reason: '' }), /Say why/);
+  counselling.skipForm(db, counsellor, s.sample_id, { reason: 'Early sample, counselled before the form was used' });
+  assert.equal(status(db, s), 'COUNSELLING_DONE');
+  const f = counselling.loadForm(db, s.id);
+  assert.equal(f.status, 'complete');
+  assert.equal(f.data.skipped, true);
+  // The case file carries no answers, so the plan uses the report alone.
+  const kase = counselling.caseFile(db, counsellor, s.sample_id);
+  assert.equal(kase.form.skipped, undefined);
+  assert.equal(kase.form.reason, undefined);
+  const ok = counselling.uploadPlan(db, store, counsellor, s.sample_id, planFile);
+  assert.equal(ok.check.ok, true, ok.check.problems.join());
+  assert.equal(status(db, s), 'ACTION_PLAN_DRAFTED');
+  assert.throws(() => counselling.skipForm(db, counsellor, s.sample_id, { reason: 'Early sample again' }), /only after the report is released/);
+});

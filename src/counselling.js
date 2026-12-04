@@ -240,6 +240,34 @@ function saveForm(db, user, sampleId, body, { complete = false } = {}) {
   });
 }
 
+// Some early clients were counselled before the form existed, or never had
+// one (user, 4 Dec 2026). The counsellor or admin records why, the form
+// counts as done, and the action plan is made from the report alone. Filling
+// the form later replaces the note.
+const SKIP_FROM = ['REPORT_RELEASED', 'COUNSELLING_SCHEDULED', 'COUNSELLING_DONE'];
+function skipForm(db, user, sampleId, { reason } = {}) {
+  requireCounselling(user);
+  const why = String(reason || '').trim();
+  if (why.length < 5) throw new UserError('Say why there is no counselling form, for example "Early sample, counselled before the form was used".');
+  return db.tx(() => {
+    const s = sampleFor(db, sampleId);
+    if (!canActOn(user, s)) throw new UserError('This client is booked with another counsellor.');
+    if (!SKIP_FROM.includes(s.status)) throw new UserError('The form can be skipped only after the report is released and before the action plan is added.');
+    const existing = loadForm(db, s.id);
+    if (existing && existing.status === 'complete' && !existing.data.skipped) throw new UserError('This client already has a completed counselling form.');
+    const now = nowIso();
+    const data = JSON.stringify({ life: {}, skipped: true, reason: why });
+    if (existing) {
+      db.run("UPDATE counselling_forms SET data_json = ?, status = 'complete', updated_by = ?, updated_at = ?, completed_at = ? WHERE id = ?", data, user.id, now, now, existing.id);
+    } else {
+      db.run("INSERT INTO counselling_forms (sample_pk, data_json, status, updated_by, updated_at, completed_at) VALUES (?, ?, 'complete', ?, ?, ?)", s.id, data, user.id, now, now);
+    }
+    db.run("UPDATE counselling_sessions SET status = 'cancelled', outcome_note = ?, completed_at = ? WHERE sample_pk = ? AND status = 'scheduled'", `No counselling form: ${why}`, now, s.id);
+    if (s.status !== 'COUNSELLING_DONE') setStatus(db, s, 'COUNSELLING_DONE', user, `No counselling form: ${why}`);
+    audit(db, user.id, 'counselling_form_skipped', 'sample', s.sample_id, { reason: why });
+  });
+}
+
 // The case file Report Studio opens to draft the action plan.
 function caseFile(db, user, sampleId) {
   requireCounselling(user);
@@ -388,6 +416,6 @@ function queues(db, user) {
 
 module.exports = {
   SLOT_MINUTES, addSlots, removeSlot, upcomingSlots, openSlots, bookByPatient, istDay,
-  MODES, STAGES, FORM_OPEN, counsellors, schedule, currentSession, canActOn, sessionOutcome, loadForm, saveForm, caseFile,
+  MODES, STAGES, FORM_OPEN, SKIP_FROM, skipForm, counsellors, schedule, currentSession, canActOn, sessionOutcome, loadForm, saveForm, caseFile,
   plan, uploadPlan, reviewPlan, deliver, closeCase, plansFor, canOpenPlan, queues,
 };

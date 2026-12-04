@@ -350,7 +350,7 @@ async function useForm(file,force){
 function make(){
   var c=current(),rows=c&&c.clinical&&c.clinical.rows?c.clinical.rows.length:0;
   if(!rows)return say('#mdp-msg','Add the white-labelled report first (step 1).',false);
-  if(!answers(c.form))return say('#mdp-msg','Add the counsellor’s filled form first (step 2).',false);
+  if(!answers(c.form)&&!window.__mdpNoForm){say('#mdp-msg','There is no counsellor’s form yet (step 2). Add it, or make the plan from the report alone.',false);var nb=document.createElement('button');nb.type='button';nb.className='mdp-btn';nb.style.marginTop='6px';nb.textContent='Make the plan without a form';nb.addEventListener('click',function(){window.__mdpNoForm=1;make()});$('#mdp-msg').appendChild(nb);return}
   var age=String($('#mdp-age').value||'').trim()||ageFrom(c.patient);
   if(!age){$('#mdp-age').focus();return say('#mdp-msg','Type the client’s age (in years) in the box beside the test in step 3, then create the plan again.',false)}
   window.__mdpOpenCase(Object.assign({},c,{patient:Object.assign({},c.patient||{},{age:age}),plan:Object.assign({},c.plan||{},{tier:$('#mdp-tier').value})}));

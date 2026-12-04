@@ -129,7 +129,9 @@ function toCaseFile({ sample, patient, test, form, reportDate, session, counsell
   const r = istParts(reportDate || now);
   const [dy, dm, dd] = (patient.dob || '').split('-');
   const age = patient.dob ? ageOn(patient.dob, now) : require('./samples').patientAge(patient);
-  const data = { life: {}, ...form };
+  // A skipped form (no counselling form for this client) carries no answers.
+  const { skipped, reason, ...answers } = form || {};
+  const data = { life: {}, ...answers };
   const sessionWhen = session ? istParts(session.scheduled_at) : null;
   return {
     app: 'mdp-report-studio-case',

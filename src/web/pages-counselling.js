@@ -58,7 +58,7 @@ ${field('Meeting link', 'link', '', { opt: true, attrs: 'placeholder="https://me
     return html`<div class="card" id="counselling"><h2 style="margin-top:0">Counselling</h2><dl class="facts">
 <dt>Report</dt><dd>${released ? html`<a href="/reports/${released.id}/file" target="_blank">Open the released report</a>` : '—'}${source && mayAct ? html` · <a href="/reports/${source.id}/file" target="_blank">partner's original</a>` : ''}</dd>
 ${session ? html`<dt>Session</dt><dd>${fmtDateTime(session.scheduled_at)} · ${session.mode} with ${session.counsellor_name}<br><span class="pill ${session.status === 'done' ? 'good' : session.status === 'no_show' ? 'bad' : ''}">${{ scheduled: 'Booked', done: 'Held', no_show: 'Did not attend', cancelled: 'Cancelled' }[session.status]}</span>${session.meeting_link ? html` <a href="${session.meeting_link}" target="_blank" rel="noopener">Meeting link</a>` : ''}</dd>` : ''}
-<dt>Counselling form</dt><dd>${f ? html`<span class="pill ${f.status === 'complete' ? 'good' : 'warn'}">${f.status === 'complete' ? 'Complete' : 'Draft'}</span> · updated ${fmtDateTime(f.updated_at)}` : 'Not started'}</dd></dl>
+<dt>Counselling form</dt><dd>${f && f.data.skipped ? html`<span class="pill">No form</span> ${f.data.reason}` : f ? html`<span class="pill ${f.status === 'complete' ? 'good' : 'warn'}">${f.status === 'complete' ? 'Complete' : 'Draft'}</span> · updated ${fmtDateTime(f.updated_at)}` : 'Not started'}</dd></dl>
 ${!mayAct ? html`<p class="muted">This client is booked with another counsellor.</p>` : ''}
 ${mayAct && s.status === 'REPORT_RELEASED' ? html`${slotForm}${bookForm}` : ''}
 ${mayAct && s.status === 'COUNSELLING_SCHEDULED' ? html`<details class="noprint" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Change the booking</summary>${slotForm}${bookForm}</details>` : ''}
@@ -68,6 +68,10 @@ ${mayAct && s.status === 'COUNSELLING_SCHEDULED' ? html`<form method="post" acti
 ${mayAct && PLAN_OPEN.includes(s.status) && !counselling.FORM_OPEN.includes(s.status) ? html`<div class="actions noprint">${h.studioButton('Open action plan', s.sample_id, 'plan', '')}</div>` : ''}
 ${mayAct && counselling.FORM_OPEN.includes(s.status) ? html`<div class="actions noprint"><a class="btn ${f && f.status === 'complete' ? 'light' : ''}" href="/samples/${s.sample_id}/counselling/form">${f ? 'Open the counselling form' : 'Fill the counselling form'}</a>${h.studioButton('Make the action plan', s.sample_id, 'plan', f && f.status === 'complete' ? '' : 'light')}</div>
 <p class="muted" style="margin:6px 0 0">Fill the form here during or after the session, then make the action plan: its window opens with the white-labelled report and this form already loaded. You can also <a href="/studio?sample=${s.sample_id}&step=form" target="_blank" rel="noopener">fill the form in Report Centre</a>.</p>` : ''}
+${mayAct && counselling.SKIP_FROM.includes(s.status) && !(f && f.status === 'complete') ? html`<details class="noprint" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">No counselling form for this client?</summary>
+<form method="post" action="/samples/${s.sample_id}/counselling/skip-form" style="margin-top:8px"><p class="muted" style="margin:0 0 6px">For early clients who have no form. The action plan is then made from the report alone, without their lifestyle answers. Filling the form later replaces this.</p>
+${field('Why there is no form', 'skip_reason', '', { required: true, attrs: 'placeholder="Early sample, counselled before the form was used"' })}
+<div class="actions"><button class="light">Make the action plan without a form</button></div></form></details>` : ''}
 ${plans.length ? html`<h3 style="margin:16px 0 6px;font-size:15px">Action plan</h3><div class="table-wrap"><table><tr><th>File</th><th>Uploaded</th><th>Status</th></tr>
 ${plans.map((r) => html`<tr><td><a href="/plans/${r.id}/file">Action plan v${r.version}</a> <span class="muted">(${r.file_type === 'docx' ? 'Word' : 'PDF'})</span></td><td>${fmtDateTime(r.uploaded_at)}<br><span class="muted">${r.uploaded_by_name || ''}</span></td>
 <td><span class="pill ${PLAN_TONE[r.status] || ''}">${PLAN_STATUS[r.status]}</span>${r.review_note ? html`<br><span class="muted">${r.reviewed_by_name}: ${r.review_note}</span>` : ''}</td></tr>`)}</table></div>
@@ -240,6 +244,13 @@ ${sec === 'A1' ? html`<p class="muted" style="margin-top:-4px">BMI: <b>${bmi == 
     counselling.saveForm(db, ctx.user, ctx.params.id, ctx.body, { complete });
     h.redirect(ctx, complete ? `/samples/${ctx.params.id}` : `/samples/${ctx.params.id}/counselling/form`,
       { type: 'ok', text: complete ? 'Counselling form complete. Prepare the action plan in Report Centre.' : 'Draft saved.' });
+  });
+
+  router.post('/samples/:id/counselling/skip-form', (ctx) => {
+    allowed(ctx);
+    loadSample(ctx);
+    counselling.skipForm(db, ctx.user, ctx.params.id, { reason: ctx.body.skip_reason });
+    h.redirect(ctx, `/samples/${ctx.params.id}#counselling`, { type: 'ok', text: 'Noted: no counselling form. Make the action plan from the report with "Make the action plan".' });
   });
 
   router.get('/samples/:id/counselling/case-file', (ctx) => {
