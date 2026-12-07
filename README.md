@@ -56,7 +56,7 @@ There is no WhatsApp API account, so nothing is sent automatically. Every messag
 
 ## Going live
 
-See `deploy/GO-LIVE.md`: an AWS Lightsail server in Mumbai with https, automatic restarts and nightly backups to S3, set up by `deploy/setup-server.sh`. With `LIMS_STAGE=live` the test banners go away, sign-in cookies are https-only and dummy data cannot be added. `npm run backup` makes a backup by hand.
+See `deploy/GO-LIVE.md`: an AWS Lightsail server in Mumbai with https, automatic restarts and nightly backups to S3, set up by `deploy/setup-server.sh`. With `LIMS_STAGE=live` the test banners go away, sign-in cookies are https-only and dummy data cannot be added. `npm run backup` makes a backup by hand. On any Linux server (including `name:port` addresses such as `admin.mydnapedia.org:8080`), see `deploy/LINUX-SERVER.md`.
 
 ## Moving to Stage 2 later
 
