@@ -50,8 +50,10 @@ if (-not $AdminEmail) { $AdminEmail = $saved['ADMIN_EMAIL'] }
 $askDemo = -not $DemoDomain -and -not $saved.ContainsKey('DEMO_DOMAIN')
 if (-not $DemoDomain) { $DemoDomain = $saved['DEMO_DOMAIN'] }
 # Changing between a web address and an IP asks about the demo again.
-$wasIp = ($saved['DOMAIN'] -match '^\d{1,3}(\.\d{1,3}){3}(:\d{1,5})?$')
-if ($saved['DOMAIN'] -and $Domain -and $wasIp -ne (($Domain -replace '^https?://', '' -replace '/.*$', '').Trim() -match '^\d{1,3}(\.\d{1,3}){3}(:\d{1,5})?$')) {
+# Plain http: an IP (optionally with :port), or any name with a :port.
+$HttpPattern = '^(\d{1,3}(\.\d{1,3}){3}(:\d{1,5})?|[a-z0-9-]+(\.[a-z0-9-]+)+:\d{1,5})$'
+$wasIp = ($saved['DOMAIN'] -match $HttpPattern)
+if ($saved['DOMAIN'] -and $Domain -and $wasIp -ne (($Domain -replace '^https?://', '' -replace '/.*$', '').Trim().ToLower() -match $HttpPattern)) {
   $DemoDomain = ''; $askDemo = $true
 }
 if (-not $Domain) {
@@ -59,18 +61,19 @@ if (-not $Domain) {
   Write-Host '  The address people will use:' -ForegroundColor Yellow
   Write-Host '   - a web address such as  lims.mydnapedia.org  (secure https, reachable from anywhere;' -ForegroundColor Yellow
   Write-Host '     its DNS "A" record must already point to this server''s public IP address), or' -ForegroundColor Yellow
-  Write-Host '   - this server''s IP such as  10.20.30.2 , optionally with a port such as  10.20.30.2:5017' -ForegroundColor Yellow
+  Write-Host '   - this server''s IP such as  10.20.30.2 , or an IP or name with a port such as  admin.mydnapedia.org:8080' -ForegroundColor Yellow
   Write-Host '     (plain http, not encrypted: meant for an office network or VPN).' -ForegroundColor Yellow
   $Domain = Read-Host '  Address'
 }
 $Domain = ($Domain -replace '^https?://', '' -replace '/.*$', '').Trim().ToLower()
-# An IP address (with an optional :port) means plain http, no certificate.
-$IpMode = $Domain -match '^\d{1,3}(\.\d{1,3}){3}(:\d{1,5})?$'
+# An IP address (with an optional :port), or a name with a :port such as
+# admin.mydnapedia.org:8080, means plain http on that port, no certificate.
+$IpMode = $Domain -match $HttpPattern
 $WebPort = 80
 if ($IpMode) {
   $IpHost = $Domain.Split(':')[0]
   if ($Domain.Contains(':')) { $WebPort = [int]$Domain.Split(':')[1] }
-  foreach ($part in $IpHost.Split('.')) { if ([int]$part -gt 255) { Fail "`"$Domain`" is not an IP address." } }
+  if ($IpHost -match '^\d{1,3}(\.\d{1,3}){3}$') { foreach ($part in $IpHost.Split('.')) { if ([int]$part -gt 255) { Fail "`"$Domain`" is not an IP address." } } }
   if ($WebPort -lt 1 -or $WebPort -gt 65535) { Fail "`"$WebPort`" is not a port number." }
   if ($WebPort -eq 80) { $Domain = $IpHost }
   $DemoWebPort = if ($WebPort -eq 8081) { 8082 } else { 8081 }
@@ -141,6 +144,17 @@ Get-CimInstance Win32_Process -Filter "Name='cmd.exe' OR Name='node.exe' OR Name
 } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Start-Sleep -Seconds 2
 $public = if ($IpMode) { @($WebPort, $DemoWebPort) } else { @(80, 443) }
+# The web ports must be free. Another program (TSplus, IIS, or a LIMS test copy
+# started by hand) holding them would stop Caddy, so say which one and stop here.
+$needFree = if ($IpMode) { @($WebPort) + $(if ($DemoDomain) { @($DemoWebPort) } else { @() }) } else { @(80, 443) }
+foreach ($p in $needFree) {
+  $holder = Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($holder) {
+    $proc = Get-Process -Id $holder.OwningProcess -ErrorAction SilentlyContinue
+    $what = if ($proc) { "$($proc.ProcessName) (process $($proc.Id))" } else { "process $($holder.OwningProcess)" }
+    Fail "Port $p is already used by $what. Close that program or move it to another port (for TSplus: Admin Tool, Web, Web Server), then run this again."
+  }
+}
 if (-not $Port -or ($public -contains $Port) -or -not (PortFree $Port)) {
   $Port = 0
   foreach ($p in 8080, 8088, 8800, 9090, 4300, 5080, 18080, 28080) { if (($public -notcontains $p) -and (PortFree $p)) { $Port = $p; break } }

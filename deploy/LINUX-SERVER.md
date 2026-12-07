@@ -20,16 +20,16 @@ Works on Ubuntu 22.04 / 24.04, Debian 12, and RHEL / Rocky / AlmaLinux 9.
 
 ## Steps
 
-1. Copy the LIMS zip (for example `MyDNAPedia-LIMS-v1.44.zip`) onto the server,
-   for example with WinSCP, or `scp MyDNAPedia-LIMS-v1.44.zip user@server:~`.
+1. Copy the LIMS zip (for example `MyDNAPedia-LIMS-v1.45.zip`) onto the server,
+   for example with WinSCP, or `scp MyDNAPedia-LIMS-v1.45.zip user@server:~`.
 2. Stop any copy of the LIMS that was started by hand (for example a test copy
    on port 8080), so the port is free.
 3. Run:
 
    ```bash
    sudo apt-get install -y unzip      # on RHEL/Rocky: sudo dnf install -y unzip
-   unzip MyDNAPedia-LIMS-v1.44.zip
-   cd MyDNAPedia-LIMS-v1.44
+   unzip MyDNAPedia-LIMS-v1.45.zip
+   cd MyDNAPedia-LIMS-v1.45
    sudo bash deploy/setup-server.sh admin.mydnapedia.org:8080
    ```
 
